@@ -18,7 +18,8 @@ int main(int argc, char* argv[]) {
         std::cout << "K-mer canonici distinti: " << positions.unique_kmers() << "\n";
         GenomicPosition p{};
         if (positions.find(argv[3], p)) {
-            std::cout << "Prima occorrenza: (" << p.sequence_id << ", " << p.offset << ")\n";
+            std::cout << "Prima occorrenza: (" << p.sequence_id << ", " << p.offset << ")"
+                      << " come " << (p.forward ? "k-mer cercato (+)" : "reverse complement (-)") << "\n";        
         } else {
             std::cout << "K-mer non trovato\n";
             return 2;

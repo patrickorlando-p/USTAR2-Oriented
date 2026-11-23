@@ -1,6 +1,5 @@
 #include "GenomicPositions.h"
 
-#include <algorithm>
 #include <cctype>
 #include <fstream>
 #include <stdexcept>
@@ -11,7 +10,7 @@ GenomicPositions::GenomicPositions(std::size_t k) : k_(k) { // il parametro k ra
 }
 
 // Normalizza i k-mer canonici; scarta sequenze con basi non ACGT.
-std::string GenomicPositions::canonical_kmer(const std::string& kmer) {
+std::string GenomicPositions::canonical_kmer(const std::string& kmer, bool& is_forward) {
     std::string normalized, rc; // normalized è il k-mer normalizzato, rc è il reverse complement
     normalized.reserve(kmer.size());
     rc.reserve(kmer.size());
@@ -28,17 +27,19 @@ std::string GenomicPositions::canonical_kmer(const std::string& kmer) {
             case 'T': rc.push_back('A'); break;
         }
     }
-    return std::min(normalized, rc); // In modo da poterli confrontare nellla mappa, restituisco il canonico
+    is_forward = (normalized <= rc); // is_forward è true se normalized è minore o uguale a rc, altrimenti false
+    return is_forward ? normalized : rc; // restituisco il k-mer canonico, che è il minore tra normalized e rc
 }
 
 void GenomicPositions::index_sequence(const std::string& sequence, std::size_t sequence_id) {
     if (sequence.size() < k_) return;
     for (std::size_t offset = 0; offset <= sequence.size() - k_; ++offset) {
-        const std::string key = canonical_kmer(sequence.substr(offset, k_));
+        bool is_forward = true;
+        const std::string key = canonical_kmer(sequence.substr(offset, k_), is_forward);        
         if (key.empty()) continue;
         ++scanned_kmers_;
         // emplace non sovrascrive la prima occorrenza già trovata.
-        first_positions_.emplace(key, GenomicPosition{sequence_id, offset});
+        first_positions_.emplace(key, GenomicPosition{sequence_id, offset, is_forward});
     }
 }
 
@@ -71,11 +72,13 @@ void GenomicPositions::load_fasta(const std::string& filename) {
 
 bool GenomicPositions::find(const std::string& kmer, GenomicPosition& position) const {
     if (kmer.size() != k_) return false;
-    const std::string key = canonical_kmer(kmer);
+    bool query_is_canonical = true;
+    const std::string key = canonical_kmer(kmer, query_is_canonical);    
     if (key.empty()) return false;
     auto it = first_positions_.find(key);
     if (it == first_positions_.end()) return false;
     position = it->second;
+    position.forward = (query_is_canonical == it->second.forward);
     return true;
 }
 

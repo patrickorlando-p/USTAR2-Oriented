@@ -156,6 +156,15 @@ public:
     const vector<node_t> *get_nodes();
 
     size_t estimate_n_nodes();
+
+    // PARTE AGGIUNTIVA PER USTAR2-Oriented
+    /*
+    USTAR2-Oriented: sostituisce gli archi di un nodo con una nuova lista
+    (usato per tenere solo gli archi del grafo orientato), con: 
+    @param node l'ID del nodo
+    @param new_arcs gli archi da tenere
+    */
+    void set_arcs(node_idx_t node, const vector<arc_t> &new_arcs);
 };
 
 #endif //USTAR_DBG_H

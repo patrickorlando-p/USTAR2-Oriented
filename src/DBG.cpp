@@ -408,3 +408,10 @@ const vector<node_t> * DBG::get_nodes() {
     return &nodes;
 }
 
+//PARTE AGGIUNTIVA PER USTAR2-Oriented
+
+void DBG::set_arcs(node_idx_t node, const vector<arc_t> &new_arcs) {
+    // aggiorno il conteggio totale degli archi: tolgo quelli vecchi e aggiungo quelli nuovi
+    n_arcs = n_arcs - nodes.at(node).arcs.size() + new_arcs.size();
+    nodes.at(node).arcs = new_arcs;
+}

@@ -165,6 +165,13 @@ public:
     @param new_arcs gli archi da tenere
     */
     void set_arcs(node_idx_t node, const vector<arc_t> &new_arcs);
+
+    /*
+    Gira i nodi che hanno forward[u] == false
+    la sequenza del nodo u diventa il reverse complement
+    I segni degli archi vengono ricalcolati, cosi' "+" vuol dire sempre "nel verso del genoma".
+    */
+    void orient_nodes(const vector<bool> &forward);
 };
 
 #endif //USTAR_DBG_H

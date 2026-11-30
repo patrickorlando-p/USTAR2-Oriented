@@ -415,3 +415,30 @@ void DBG::set_arcs(node_idx_t node, const vector<arc_t> &new_arcs) {
     n_arcs = n_arcs - nodes.at(node).arcs.size() + new_arcs.size();
     nodes.at(node).arcs = new_arcs;
 }
+
+void DBG::orient_nodes(const vector<bool> &forward) {
+    for (size_t u = 0; u < nodes.size(); u++) {
+        node_t &node = nodes.at(u);
+
+        //Quando il nodo va girato faccio reverse complement della sequenza e metto le abbondanze in ordine inverso
+        if (!forward[u]) {
+            node.unitig = reverse_complement(node.unitig);
+
+            vector<uint32_t> reversed;
+            size_t n = node.abundances.size();
+            for (size_t i = 0; i < n; i++) {
+                reversed.push_back(node.abundances[n - 1 - i]);
+            }
+            node.abundances = reversed;
+        }
+
+        //Segni degli archi, per TUTTI i nodi:
+        //- "+" in partenza se l'arco legge u nel suo verso giusto
+        //- "+" in arrivo se l'arco entra in v nel suo verso giusto
+        for (size_t i = 0; i < node.arcs.size(); i++) {
+            arc_t &arc = node.arcs[i];
+            arc.forward = (arc.forward == forward[u]);
+            arc.to_forward = (arc.to_forward == forward[arc.successor]);
+        }
+    }
+}

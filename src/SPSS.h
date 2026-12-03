@@ -15,6 +15,7 @@ class SPSS {
     bool debug;
     int depth;
     bool phases;
+    bool oriented = false; // USTAR2-Oriented: true se il grafo è orientato (-g)
 
     DBG *dbg;
     size_t n_nodes;
@@ -42,6 +43,9 @@ public:
 
     void compute_path_cover(bool two_way = true);
 
+    // USTAR2-Oriented: con il grafo orientato, ogni cammino esce nel verso del genoma
+    void set_oriented(bool oriented);
+
     void print_stats();
 
     void extract_simplitigs_and_counts();
@@ -60,4 +64,4 @@ public:
 
     size_t compute_contig_length(const vector<node_idx_t>& nodes);
 };
-#endif //USTAR_SPSS_H
+#endif

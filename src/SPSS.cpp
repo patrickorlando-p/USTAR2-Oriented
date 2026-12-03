@@ -287,6 +287,12 @@ void SPSS::compute_path_cover(bool two_way) {
             reverse_path(path_nodes, path_forwards);
             extends(path_nodes, path_forwards);
             if(debug) cout << "Done.\n";
+
+            // USTAR2-Oriented: dopo l'estensione all'indietro il cammino e' inverso
+            // (tutti i nodi letti in "-"): lo rigiro in modo da leggere i nodi nel verso del genoma
+            if(oriented) {
+                reverse_path(path_nodes, path_forwards);
+            }
         }
 
         path_cover_nodes.push_back(path_nodes);
@@ -347,4 +353,8 @@ void SPSS::print_stats(){
 
 size_t SPSS::get_score() {
     return path_cover_nodes.size();
+}
+
+void SPSS::set_oriented(bool oriented) {
+    this->oriented = oriented;
 }

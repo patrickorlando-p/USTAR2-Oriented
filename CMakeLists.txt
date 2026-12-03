@@ -9,6 +9,10 @@ add_compile_options(-O3 -W)
 
 add_executable(ustar
         src/ustar.cpp
+        src/GenomicPositions.cpp
+        src/UnitigOrientation.cpp
+        src/ArcFilter.cpp
+        src/OrientedGraph.cpp
         src/DBG.cpp
         src/SPSS.cpp
         src/Sorter.cpp

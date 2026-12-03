@@ -7,6 +7,7 @@
 #include "Encoder.h"
 #include "consts.h"
 #include "commons.h"
+#include "OrientedGraph.h"
 
 using namespace std;
 using namespace std::chrono;
@@ -15,6 +16,8 @@ struct params_t{
     string input_file_name{};
     string fasta_file_name{};
     string counts_file_name{};
+    string genome_file_name{};   // USTAR2-Oriented: -g
+    string oriented_file_name{}; // USTAR2-Oriented: -w
 
     int kmer_size = 31;
 
@@ -49,6 +52,10 @@ void print_help(const params_t &params){
     cout << "   -p  connect visited nodes in a second phase [" << (params.phases ? "true":"false") << "]\n\n";
 
     cout << "   -P  only profile dBG [" << (params.profile ? "true":"false") << "]\n\n";
+
+    cout << "   -g  genome FASTA: build the oriented graph (USTAR2-Oriented)\n\n";
+
+    cout << "   -w  write the oriented graph to this file (needs -g)\n\n";
 
     cout << "   -v  print version and author\n\n";
 
@@ -102,6 +109,8 @@ void print_params(const params_t &params){
     cout << "   phases:                 " << (params.phases?"true":"false") << "\n";
     cout << "   fasta file name:        " << params.fasta_file_name << "\n";
     cout << "   counts file name:       " << params.counts_file_name << "\n";
+    cout << "   genome file (-g):       " << params.genome_file_name << "\n";
+    cout << "   oriented file (-w):     " << params.oriented_file_name << "\n";
     cout << "   seeding method:         " << inv_map<seeding_method_t>(seeding_method_names, params.seeding_method) << "\n";
     cout << "   extending method:       " << inv_map<extending_method_t>(extending_method_names, params.extending_method) << "\n";
     cout << "   encoding:               " << inv_map<encoding_t>(encoding_names, params.encoding) << "\n";
@@ -115,7 +124,7 @@ void parse_cli(int argc, char **argv, params_t &params){
     bool new_counts_name = false;
     bool new_fasta_name = false;
     int c;
-    while((c = getopt(argc, argv, "i:k:vo:D:dhe:s:x:c:pP")) != -1){
+    while((c = getopt(argc, argv, "i:k:vo:D:dhe:s:x:c:pPg:w:")) != -1){
         switch(c){
             case 'i':
                 params.input_file_name = string(optarg);
@@ -146,6 +155,12 @@ void parse_cli(int argc, char **argv, params_t &params){
                     cerr << "parse_cli(): Need a positive depth!" << endl;
                     exit(EXIT_FAILURE);
                 }
+                break;
+            case 'g':
+                params.genome_file_name = string(optarg);
+                break;
+            case 'w':
+                params.oriented_file_name = string(optarg);
                 break;
             case 'p':
                 params.phases = true;
@@ -202,6 +217,12 @@ void parse_cli(int argc, char **argv, params_t &params){
         exit(EXIT_FAILURE);
     }
 
+    // USTAR2-Oriented: -w ha senso solo insieme a -g
+    if(!params.oriented_file_name.empty() && params.genome_file_name.empty()){
+        cerr << "parse_cli(): -w needs -g" << endl;
+        exit(EXIT_FAILURE);
+    }
+
     // --- derive names ---
     // input = "../experiments/SRR001665_1.unitigs.fa"
     // get a base name removing BCALM extension ".unitigs.fa"
@@ -239,6 +260,22 @@ int main(int argc, char **argv) {
         }
     }
 
+    // USTAR2-Oriented: grafo orientato (solo con -g)
+    if(!params.genome_file_name.empty()) {
+        start_time = steady_clock::now();
+        if(!orient_graph(dbg, params.genome_file_name, params.kmer_size)){
+            cerr << "Can't build the oriented graph" << endl;
+            exit(EXIT_FAILURE);
+        }
+        stop_time = steady_clock::now();
+        cout << "Orienting time: " << duration_cast<seconds>(stop_time - start_time).count() << " s\n";
+
+        if(!params.oriented_file_name.empty()) {
+            dbg.to_bcalm_file(params.oriented_file_name);
+            cout << "Oriented graph written to disk: " << params.oriented_file_name << endl;
+        }
+    }
+
     if(params.profile)
         exit(0);
 
@@ -246,6 +283,9 @@ int main(int argc, char **argv) {
     Sorter sorter(params.seeding_method, params.extending_method, params.debug);
     // make an SPSS
     SPSS spss(&dbg, &sorter, params.visited_depth , params.phases, params.debug);
+    // USTAR2-Oriented: con -g le stringhe devono uscire nel verso del genoma
+    if(!params.genome_file_name.empty())
+        spss.set_oriented(true);
 
     cout << "Computing a path cover..." << endl;
     start_time = steady_clock::now();

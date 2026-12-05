@@ -5,7 +5,7 @@
 
 #include "DBG.h"
 
-// Trasforma il grafo diBCALM2 in un grafo orientato (DAG) rispetto al genoma
+// Trasforma il grafo di BCALM2 in un grafo orientato (DAG) rispetto al genoma
 // 4 passi:
 // - indice dei k-mer del genoma
 // - verso di ogni unitig
